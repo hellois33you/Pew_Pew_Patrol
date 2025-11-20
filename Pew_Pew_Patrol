@@ -1,0 +1,133 @@
+const WebSocket = require('ws');
+
+const port = process.env.PORT || 8080;
+const wss = new WebSocket.Server({ port });
+
+let players = {};
+let bullets = [];
+let nextPlayerId = 1;
+
+wss.on('connection', (ws) => {
+    const playerId = nextPlayerId++;
+    players[playerId] = {
+        id: playerId,
+        x: 2 * 64,
+        y: 2 * 64,
+        angle: 0,
+        health: 200,
+        lastUpdate: Date.now()
+    };
+    ws.playerId = playerId;
+
+    console.log(`Player ${playerId} connected`);
+
+    // Send initial state to new player
+    ws.send(JSON.stringify({
+        type: 'init',
+        playerId: playerId,
+        players: players,
+        bullets: bullets
+    }));
+
+    // Broadcast new player to others
+    wss.clients.forEach(client => {
+        if (client !== ws && client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify({
+                type: 'playerJoined',
+                player: players[playerId]
+            }));
+        }
+    });
+
+    ws.on('message', (message) => {
+        const data = JSON.parse(message);
+
+        if (data.type === 'update') {
+            // Update player position and angle
+            if (players[playerId]) {
+                players[playerId].x = data.x;
+                players[playerId].y = data.y;
+                players[playerId].angle = data.angle;
+                players[playerId].lastUpdate = Date.now();
+            }
+        } else if (data.type === 'shoot') {
+            // Add bullet
+            bullets.push({
+                id: Date.now() + Math.random(),
+                playerId: playerId,
+                x: data.x,
+                y: data.y,
+                vx: data.vx,
+                vy: data.vy,
+                damage: data.damage,
+                life: data.life
+            });
+        }
+    });
+
+    ws.on('close', () => {
+        console.log(`Player ${playerId} disconnected`);
+        delete players[playerId];
+
+        // Broadcast player left
+        wss.clients.forEach(client => {
+            if (client.readyState === WebSocket.OPEN) {
+                client.send(JSON.stringify({
+                    type: 'playerLeft',
+                    playerId: playerId
+                }));
+            }
+        });
+    });
+});
+
+// Game loop to update bullets and check collisions
+setInterval(() => {
+    // Update bullets
+    bullets.forEach(b => {
+        b.x += b.vx;
+        b.y += b.vy;
+        b.life -= 1;
+    });
+
+    // Remove old bullets
+    bullets = bullets.filter(b => b.life > 0);
+
+    // Check bullet collisions with players
+    bullets.forEach(bullet => {
+        if (!bullet.playerId) return; // Skip if no playerId
+        Object.values(players).forEach(player => {
+            if (player.id === bullet.playerId) return; // Don't hit self
+            const dx = bullet.x - player.x;
+            const dy = bullet.y - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance < 10) {
+                player.health -= bullet.damage;
+                if (player.health <= 0) {
+                    // Respawn player
+                    player.health = 200;
+                    player.x = Math.floor(Math.random() * 16) * 64 + 32;
+                    player.y = Math.floor(Math.random() * 16) * 64 + 32;
+                }
+                // Remove bullet
+                bullets = bullets.filter(b => b.id !== bullet.id);
+            }
+        });
+    });
+
+    // Broadcast updates
+    const updateData = {
+        type: 'update',
+        players: players,
+        bullets: bullets
+    };
+    wss.clients.forEach(client => {
+        if (client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(updateData));
+        }
+    });
+}, 1000 / 60); // 60 FPS
+
+console.log(`WebSocket server running on port ${port}`);
+console.log(`For online multiplayer, deploy this server to a cloud platform like Heroku or Railway.`);
+console.log(`Update the client WebSocket URL to the deployed server's URL.`);

@@ -1,0 +1,1015 @@
+<!-- Save this as index.html and open in VS Code Live Server -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple FPS Game</title>
+<style>
+    body, html {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #222;
+        color: #fff;
+    }
+    canvas {
+        display: none;
+        background: #444;
+    }
+    .victory-screen {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #1a1a30, #16213e);
+        color: #fff;
+        font-family: 'Times New Roman', serif;
+        overflow-y: auto;
+        padding: 20px;
+        box-sizing: border-box;
+        z-index: 10;
+    }
+    .victory-screen header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+    .victory-screen h1 {
+        font-size: 3em;
+        margin: 0;
+        color: #ffd700;
+    }
+    .victory-screen p {
+        font-size: 1.2em;
+        margin: 10px 0;
+    }
+    .main-stats {
+        margin-bottom: 40px;
+    }
+    .main-stats h2 {
+        text-align: center;
+        font-size: 2em;
+        margin-bottom: 20px;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .stat-item {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .stat-item span:first-child {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    .stat-item span:last-child {
+        font-size: 1.5em;
+        color: #ffd700;
+    }
+    .awards-section, .leaderboard-section {
+        margin-bottom: 40px;
+    }
+    .awards-section h2, .leaderboard-section h2 {
+        text-align: center;
+        font-size: 2em;
+        margin-bottom: 20px;
+    }
+    .awards-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    .award-item {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .award-item h3 {
+        margin: 0 0 10px 0;
+        font-size: 1.3em;
+    }
+    .award-item p {
+        margin: 0;
+        font-size: 1em;
+    }
+    table {
+        width: 100%;
+        max-width: 600px;
+        margin: 0 auto;
+        border-collapse: collapse;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    th, td {
+        padding: 15px;
+        text-align: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    th {
+        background: rgba(255, 255, 255, 0.2);
+        font-weight: bold;
+    }
+    footer {
+        text-align: center;
+        margin-top: 40px;
+    }
+    footer button {
+        background: #ffd700;
+        color: #000;
+        border: none;
+        padding: 15px 30px;
+        font-size: 1.2em;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 0 10px;
+    }
+    footer button:hover {
+        background: #ffed4e;
+    }
+    .main-menu {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #1a1a2e, #16213e);
+        color: #fff;
+        font-family: 'Arial', sans-serif;
+        text-align: center;
+        padding: 20px;
+        box-sizing: border-box;
+        z-index: 10;
+    }
+    canvas {
+        display: none;
+    }
+    .main-menu h1 {
+        font-size: 4em;
+        margin: 0 0 40px 0;
+        color: #ffd700;
+    }
+    .main-menu button {
+        background: #ffd700;
+        color: #000;
+        border: none;
+        padding: 20px 40px;
+        font-size: 1.5em;
+        border-radius: 10px;
+        cursor: pointer;
+        margin: 20px;
+        display: block;
+        width: 200px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .main-menu button#play-button {
+        /* Specific styles if needed */
+    }
+    .main-menu button:hover {
+        background: #ffed4e;
+    }
+</style>
+</head>
+<body>
+<div class="main-menu">
+    <h1>PEW PEW PATROL</h1>
+    <button id="play-button">PLAY</button>
+    <button id="multiplayer-button">MULTIPLAYER</button>
+</div>
+<canvas id="gameCanvas"></canvas>
+<div class="victory-screen">
+    <header>
+        <h1>MISSION ACCOMPLISHED</h1>
+        <p>Target neutralized. Area secured.</p>
+    </header>
+
+    <section class="main-stats">
+        <h2>Combat Report</h2>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span>Enemies Eliminated:</span>
+                <span id="enemies-eliminated">150</span>
+            </div>
+            <div class="stat-item">
+                <span>Accuracy:</span>
+                <span id="accuracy">72%</span>
+            </div>
+            <div class="stat-item">
+                <span>Time Elapsed:</span>
+                <span id="time-elapsed">12:35</span>
+            </div>
+            <div class="stat-item">
+                <span>Headshots:</span>
+                <span id="headshots">45</span>
+            </div>
+            <div class="stat-item">
+                <span>Damage Dealt:</span>
+                <span id="damage-dealt">9850</span>
+            </div>
+            <div class="stat-item">
+                <span>Score:</span>
+                <span id="score">4500</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="awards-section">
+        <h2>Awards Earned</h2>
+        <div class="awards-list">
+            <div class="award-item">
+                <h3>🎖️ Sharpshooter Badge</h3>
+                <p>Achieved 70%+ accuracy in the mission.</p>
+            </div>
+            <div class="award-item">
+                <h3>💥 Demolition Expert</h3>
+                <p>Used explosives to eliminate 20+ enemies.</p>
+            </div>
+            <div class="award-item">
+                <h3>⚡ Speed Demon</h3>
+                <p>Completed the mission under 15 minutes.</p>
+            </div>
+            <div class="award-item">
+                <h3>👻 Ghost Operative</h3>
+                <p>Completed the mission without being detected once.</p>
+            </div>
+            <!-- Add more awards here to make the screen longer -->
+            <div class="award-item">
+                <h3>🩺 Field Medic</h3>
+                <p>Healed teammates 5 times.</p>
+            </div>
+            <div class="award-item">
+                <h3>🛡️ Tank</h3>
+                <p>Absorbed over 1000 damage.</p>
+            </div>
+            <div class="award-item">
+                <h3>🎯 Longshot Master</h3>
+                <p>Secured a kill from over 200 meters.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="leaderboard-section">
+        <h2>Global Leaderboard</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Player</th>
+                    <th>Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>1</td><td>You</td><td>4500</td></tr>
+                <tr><td>2</td><td>ShadowOps</td><td>4450</td></tr>
+                <tr><td>3</td><td>GamerX</td><td>4200</td></tr>
+                <tr><td>4</td><td>SniperJoe</td><td>3900</td></tr>
+                <tr><td>5</td><td>Agent99</td><td>3500</td></tr>
+                <!-- Add more entries to make this section long -->
+                <tr><td>6</td><td>Bravo Actual</td><td>3200</td></tr>
+                <tr><td>7</td><td>Echo_One</td><td>3150</td></tr>
+                <tr><td>8</td><td>Delta_Force</td><td>3100</td></tr>
+                <tr><td>9</td><td>Viper Seven</td><td>3050</td></tr>
+                <tr><td>10</td><td>Ronin</td><td>3000</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        <button id="play-again">PLAY AGAIN</button>
+        <button id="main-menu">MAIN MENU</button>
+    </footer>
+</div>
+<script>
+    // Setup canvas and context
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Map settings
+    const map = [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+    const mapWidth = map[0].length;
+    const mapHeight = map.length;
+    const tileSize = 64;
+
+    // Player settings
+    const player = {
+        id: null, // Will be set when joining multiplayer
+        x: 2 * tileSize,
+        y: 2 * tileSize,
+        angle: 0,
+        speed: 3,
+        rotSpeed: 0.05,
+        health: 200
+    };
+
+    const FOV = Math.PI / 3; // 60 degrees
+
+    function castRay(angle, maxDist = 1000) {
+        let x = player.x;
+        let y = player.y;
+        let dx = Math.cos(angle);
+        let dy = Math.sin(angle);
+        let dist = 0;
+        while (dist < maxDist) {
+            x += dx;
+            y += dy;
+            dist += 1;
+            const tileX = Math.floor(x / tileSize);
+            const tileY = Math.floor(y / tileSize);
+            if (map[tileY] && map[tileY][tileX] === 1) {
+                return dist;
+            }
+        }
+        return maxDist;
+    }
+
+    // Keys for movement
+    const keys = {};
+    window.addEventListener('keydown', e => {
+        keys[e.key] = true;
+        // Weapon switch
+        if (e.key >= '1' && e.key <= '6') currentWeaponIndex = parseInt(e.key) - 1;
+        // Reload
+        if (e.key === 'r' || e.key === 'R') {
+            const weapon = weapons[currentWeaponIndex];
+            if (weapon.ammo < weapon.maxAmmo) {
+                weapon.ammo = weapon.maxAmmo;
+            }
+        }
+    });
+    window.addEventListener('keyup', e => keys[e.key] = false);
+
+    // Mouse look
+    canvas.requestPointerLock = canvas.requestPointerLock || canvas.mozRequestPointerLock;
+    canvas.onclick = function() {
+        canvas.requestPointerLock();
+    };
+    document.addEventListener('pointerlockchange', lockChangeAlert, false);
+    document.addEventListener('mozpointerlockchange', lockChangeAlert, false);
+
+    function lockChangeAlert() {
+        if (document.pointerLockElement === canvas || document.mozPointerLockElement === canvas) {
+            document.addEventListener("mousemove", updatePosition, false);
+        } else {
+            document.removeEventListener("mousemove", updatePosition, false);
+        }
+    }
+
+    function updatePosition(e) {
+        player.angle += e.movementX * 0.002;
+    }
+
+    // Weapons
+    const weapons = [
+        { name: 'Slicer', damage: 35, range: 50, fireRate: 500, type: 'melee', ammo: Infinity, maxAmmo: Infinity },
+        { name: 'Pew-Stol', damage: 40, range: 300, fireRate: 300, type: 'ranged', bulletSpeed: 15, ammo: 12, maxAmmo: 12 },
+        { name: 'Shotgun', damage: 20, range: 150, fireRate: 800, type: 'shotgun', bulletSpeed: 10, ammo: 6, maxAmmo: 6, radius: 64 },
+        { name: 'Ulti-Pew', damage: 30, range: 400, fireRate: 200, type: 'ranged', bulletSpeed: 20, ammo: 30, maxAmmo: 30 },
+        { name: 'Long-Pew', damage: 100, range: 600, fireRate: 1500, type: 'ranged', bulletSpeed: 25, ammo: 5, maxAmmo: 5 },
+        { name: 'Mazzive-Pew', damage: 150, range: 500, fireRate: 2000, type: 'rocket', bulletSpeed: 12, ammo: 3, maxAmmo: 3 }
+    ];
+    let currentWeaponIndex = 0;
+    let lastShot = 0;
+    let gameWon = false;
+    let gameOver = false;
+    let soundPlayed = false;
+    let gameStartTime = Date.now();
+    let endTime = null;
+    let shotsFired = 0;
+    let hits = 0;
+    let score = 0;
+    let killStreak = 0;
+    let damageDealt = 0;
+    let headshots = 0; // Not implemented, set to 0
+
+    // Basic bullets
+    const bullets = [];
+
+    // Bots (enemies)
+    const bots = [];
+    const BOT_COUNT = 5;
+    const BOT_SPEED = 1; // Slower movement
+    const BOT_SIZE = 15;
+    const BOT_HEALTH = 100; // Increased health for tougher bots
+    const BOT_SHOOT_RANGE = 250; // Increased range
+    const BOT_SHOOT_RATE = 1500; // Faster shooting
+
+    // Initialize bots
+    for (let i = 0; i < BOT_COUNT; i++) {
+        let botX, botY;
+        do {
+            botX = Math.floor(Math.random() * mapWidth) * tileSize + tileSize / 2;
+            botY = Math.floor(Math.random() * mapHeight) * tileSize + tileSize / 2;
+        } while (map[Math.floor(botY / tileSize)][Math.floor(botX / tileSize)] === 1 ||
+                 (Math.abs(botX - player.x) < tileSize && Math.abs(botY - player.y) < tileSize));
+        bots.push({
+            x: botX,
+            y: botY,
+            speed: BOT_SPEED,
+            health: BOT_HEALTH,
+            lastShot: 0
+        });
+    }
+
+    // Function to play win sound
+    function playWinSound() {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5 note
+        oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+        oscillator.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2); // G5
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.5);
+    }
+
+    window.addEventListener('click', () => {
+        if (gameWon || gameOver) {
+            // Hide victory screen if shown
+            document.querySelector('.victory-screen').style.display = 'none';
+            // Restart game
+            bots.length = 0;
+            for (let i = 0; i < BOT_COUNT; i++) {
+                let botX, botY;
+                do {
+                    botX = Math.floor(Math.random() * mapWidth) * tileSize + tileSize / 2;
+                    botY = Math.floor(Math.random() * mapHeight) * tileSize + tileSize / 2;
+                } while (map[Math.floor(botY / tileSize)][Math.floor(botX / tileSize)] === 1 ||
+                         (Math.abs(botX - player.x) < tileSize * 2 && Math.abs(botY - player.y) < tileSize * 2));
+                bots.push({
+                    x: botX,
+                    y: botY,
+                    speed: BOT_SPEED,
+                    health: BOT_HEALTH,
+                    lastShot: 0
+                });
+            }
+            bullets.length = 0;
+            player.x = 2 * tileSize;
+            player.y = 2 * tileSize;
+            player.health = 200;
+            // Reset all ammo on restart
+            weapons.forEach(weapon => {
+                weapon.ammo = weapon.maxAmmo;
+            });
+            shotsFired = 0;
+            hits = 0;
+            score = 0;
+            killStreak = 0;
+            damageDealt = 0;
+            gameStartTime = Date.now();
+            soundPlayed = false;
+            gameWon = false;
+            gameOver = false;
+        } else {
+            const now = Date.now();
+            const weapon = weapons[currentWeaponIndex];
+            if (now - lastShot >= weapon.fireRate && weapon.ammo > 0) {
+                lastShot = now;
+                weapon.ammo--;
+                shotsFired++;
+                if (weapon.type === 'melee') {
+                    // Melee attack: check for bots in range
+                    for (let i = bots.length - 1; i >= 0; i--) {
+                        const bot = bots[i];
+                        const dx = bot.x - player.x;
+                        const dy = bot.y - player.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance <= weapon.range) {
+                            bot.health -= weapon.damage;
+                            if (bot.health <= 0) {
+                                bots.splice(i, 1);
+                                hits++;
+                                score += 100;
+                                killStreak++;
+                                score += killStreak * 10; // Bonus for streak
+                            }
+                            break; // Only hit one bot per click
+                        }
+                    }
+                } else if (weapon.type === 'ranged') {
+                    // Ranged attack: shoot bullet
+                    const vx = Math.cos(player.angle) * weapon.bulletSpeed;
+                    const vy = Math.sin(player.angle) * weapon.bulletSpeed;
+                    bullets.push({
+                        x: player.x,
+                        y: player.y,
+                        vx: vx,
+                        vy: vy,
+                        damage: weapon.damage,
+                        life: 100 // Limited range for bullets
+                    });
+                } else if (weapon.type === 'shotgun') {
+                    // Shotgun: shoot multiple bullets in spread
+                    const spread = Math.PI / 6; // 30 degrees
+                    const numPellets = 5;
+                    for (let i = 0; i < numPellets; i++) {
+                        const angleOffset = (spread / (numPellets - 1)) * i - spread / 2;
+                        const vx = Math.cos(player.angle + angleOffset) * weapon.bulletSpeed;
+                        const vy = Math.sin(player.angle + angleOffset) * weapon.bulletSpeed;
+                        bullets.push({
+                            x: player.x,
+                            y: player.y,
+                            vx: vx,
+                            vy: vy,
+                            damage: weapon.damage,
+                            life: 50 // Shorter range
+                        });
+                    }
+                } else if (weapon.type === 'rocket') {
+                    // Rocket: shoot explosive bullet
+                    const vx = Math.cos(player.angle) * weapon.bulletSpeed;
+                    const vy = Math.sin(player.angle) * weapon.bulletSpeed;
+                    bullets.push({
+                        x: player.x,
+                        y: player.y,
+                        vx: vx,
+                        vy: vy,
+                        damage: weapon.damage,
+                        isRocket: true,
+                        life: 150 // Longer range
+                    });
+                }
+            }
+        }
+    });
+
+    function update() {
+        // Player movement (FPS style: W forward, S back, A strafe left, D strafe right)
+        if (keys['w']) {
+            let newX = player.x + Math.cos(player.angle) * player.speed;
+            let newY = player.y + Math.sin(player.angle) * player.speed;
+            const tileX = Math.floor(newX / tileSize);
+            const tileY = Math.floor(newY / tileSize);
+            if (map[tileY] && map[tileY][tileX] !== 1) {
+                player.x = newX;
+                player.y = newY;
+            }
+        }
+        if (keys['s']) {
+            let newX = player.x - Math.cos(player.angle) * player.speed;
+            let newY = player.y - Math.sin(player.angle) * player.speed;
+            const tileX = Math.floor(newX / tileSize);
+            const tileY = Math.floor(newY / tileSize);
+            if (map[tileY] && map[tileY][tileX] !== 1) {
+                player.x = newX;
+                player.y = newY;
+            }
+        }
+        if (keys['a']) {
+            let newX = player.x + Math.cos(player.angle - Math.PI / 2) * player.speed;
+            let newY = player.y + Math.sin(player.angle - Math.PI / 2) * player.speed;
+            const tileX = Math.floor(newX / tileSize);
+            const tileY = Math.floor(newY / tileSize);
+            if (map[tileY] && map[tileY][tileX] !== 1) {
+                player.x = newX;
+                player.y = newY;
+            }
+        }
+        if (keys['d']) {
+            let newX = player.x + Math.cos(player.angle + Math.PI / 2) * player.speed;
+            let newY = player.y + Math.sin(player.angle + Math.PI / 2) * player.speed;
+            const tileX = Math.floor(newX / tileSize);
+            const tileY = Math.floor(newY / tileSize);
+            if (map[tileY] && map[tileY][tileX] !== 1) {
+                player.x = newX;
+                player.y = newY;
+            }
+        }
+
+        // Update bots: move towards player with better AI and shoot
+        bots.forEach(bot => {
+            const dx = player.x - bot.x;
+            const dy = player.y - bot.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance > 0) {
+                // Add some randomness to movement for better AI
+                const randomAngle = (Math.random() - 0.5) * 0.5; // Small random deviation
+                const moveAngle = Math.atan2(dy, dx) + randomAngle;
+                let newBotX = bot.x + Math.cos(moveAngle) * bot.speed;
+                let newBotY = bot.y + Math.sin(moveAngle) * bot.speed;
+                const botTileX = Math.floor(newBotX / tileSize);
+                const botTileY = Math.floor(newBotY / tileSize);
+                if (map[botTileY] && map[botTileY][botTileX] !== 1) {
+                    bot.x = newBotX;
+                    bot.y = newBotY;
+                }
+            }
+
+            // Bot shooting
+            const now = Date.now();
+            if (distance <= BOT_SHOOT_RANGE && now - bot.lastShot >= BOT_SHOOT_RATE) {
+                bot.lastShot = now;
+                const angle = Math.atan2(dy, dx);
+                bullets.push({
+                    x: bot.x,
+                    y: bot.y,
+                    vx: Math.cos(angle) * 10,
+                    vy: Math.sin(angle) * 10,
+                    damage: 10,
+                    isEnemy: true,
+                    life: 100 // Limited range for bullets
+                });
+            }
+        });
+
+        // Update bullets
+        bullets.forEach(b => {
+            b.x += b.vx;
+            b.y += b.vy;
+            b.life -= 1; // Decrease life each frame
+        });
+
+        // Remove bullets with no life left
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            if (bullets[i].life <= 0) {
+                bullets.splice(i, 1);
+            }
+        }
+
+        // Check bullet collisions with player
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const bullet = bullets[i];
+            if (bullet.isEnemy) {
+                const dx = bullet.x - player.x;
+                const dy = bullet.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < 10) {
+                    player.health -= bullet.damage;
+                    bullets.splice(i, 1);
+                    if (player.health <= 0) {
+                        gameWon = false; // Game over
+                    }
+                }
+            }
+        }
+
+        // Check bullet collisions with bots
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            const bullet = bullets[i];
+            if (!bullet.isEnemy) {
+                for (let j = bots.length - 1; j >= 0; j--) {
+                    const bot = bots[j];
+                    const dx = bullet.x - bot.x;
+                    const dy = bullet.y - bot.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < BOT_SIZE) {
+                        bot.health -= bullet.damage;
+                        damageDealt += bullet.damage;
+                        if (bot.health <= 0) {
+                            bots.splice(j, 1);
+                            hits++;
+                            score += 100;
+                            killStreak++;
+                            score += killStreak * 10; // Bonus for streak
+                        }
+                        if (bullet.isRocket) {
+                            // Explosion: damage nearby bots
+                            for (let k = bots.length - 1; k >= 0; k--) {
+                                if (k !== j) {
+                                    const dx2 = bullet.x - bots[k].x;
+                                    const dy2 = bullet.y - bots[k].y;
+                                    const dist2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+                                    if (dist2 < 50) {
+                                        bots[k].health -= bullet.damage / 2;
+                                        damageDealt += bullet.damage / 2;
+                                        if (bots[k].health <= 0) {
+                                            bots.splice(k, 1);
+                                            hits++;
+                                            score += 100;
+                                            killStreak++;
+                                            score += killStreak * 10; // Bonus for streak
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        bullets.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Remove bullets off-screen
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            if (bullets[i].x < 0 || bullets[i].x > canvas.width || bullets[i].y < 0 || bullets[i].y > canvas.height) {
+                bullets.splice(i, 1);
+            }
+        }
+    }
+
+    function draw() {
+        // Clear screen
+        ctx.fillStyle = '#444';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw 3D view using raycasting
+        const numRays = canvas.width;
+        const halfHeight = canvas.height / 2;
+
+        for (let x = 0; x < numRays; x++) {
+            const rayAngle = player.angle - FOV / 2 + (x / numRays) * FOV;
+            const distance = castRay(rayAngle);
+
+            // Fish-eye correction
+            const correctedDistance = distance * Math.cos(rayAngle - player.angle);
+
+            // Wall height
+            const wallHeight = (tileSize / correctedDistance) * (canvas.width / 2);
+
+            // Draw wall
+            const wallTop = halfHeight - wallHeight / 2;
+            const wallBottom = halfHeight + wallHeight / 2;
+
+            // Simple shading based on distance
+            const shade = Math.max(0, 1 - correctedDistance / 500);
+            const color = `rgb(${Math.floor(200 * shade)}, ${Math.floor(200 * shade)}, ${Math.floor(200 * shade)})`;
+
+            ctx.fillStyle = color;
+            ctx.fillRect(x, wallTop, 1, wallHeight);
+
+            // Draw floor and ceiling
+            ctx.fillStyle = '#666'; // Floor
+            ctx.fillRect(x, wallBottom, 1, canvas.height - wallBottom);
+
+            ctx.fillStyle = '#222'; // Ceiling
+            ctx.fillRect(x, 0, 1, wallTop);
+        }
+
+        // Draw bots as simple stick figures (people trying to kill you)
+        bots.forEach(bot => {
+            const dx = bot.x - player.x;
+            const dy = bot.y - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance > 0 && distance < 500) { // Only draw if close enough
+                const angle = Math.atan2(dy, dx) - player.angle;
+                if (Math.abs(angle) < FOV / 2) { // Only if in FOV
+                    const wallDist = castRay(player.angle + angle);
+                    if (distance < wallDist) { // Only if not behind wall
+                        const screenX = canvas.width / 2 + (angle / FOV) * canvas.width;
+                        const scale = Math.max(0.5, 1 / (distance / 100)); // Scale based on distance
+                        const size = 30 * scale; // Base size for figure
+                        const screenY = canvas.height / 2 - size / 2;
+
+                        ctx.strokeStyle = 'red';
+                        ctx.lineWidth = 2 * scale;
+
+                        // Head (circle)
+                        ctx.beginPath();
+                        ctx.arc(screenX, screenY - size * 0.3, size * 0.2, 0, Math.PI * 2);
+                        ctx.stroke();
+
+                        // Body (line)
+                        ctx.beginPath();
+                        ctx.moveTo(screenX, screenY - size * 0.1);
+                        ctx.lineTo(screenX, screenY + size * 0.3);
+                        ctx.stroke();
+
+                        // Arms (outstretched, aggressive)
+                        ctx.beginPath();
+                        ctx.moveTo(screenX - size * 0.4, screenY);
+                        ctx.lineTo(screenX + size * 0.4, screenY);
+                        ctx.stroke();
+
+                        // Legs
+                        ctx.beginPath();
+                        ctx.moveTo(screenX, screenY + size * 0.3);
+                        ctx.lineTo(screenX - size * 0.2, screenY + size * 0.6);
+                        ctx.moveTo(screenX, screenY + size * 0.3);
+                        ctx.lineTo(screenX + size * 0.2, screenY + size * 0.6);
+                        ctx.stroke();
+                    }
+                }
+            }
+        });
+
+        // Draw player bullets as yellow squares
+        bullets.forEach(bullet => {
+            if (!bullet.isEnemy) { // Only player bullets
+                const dx = bullet.x - player.x;
+                const dy = bullet.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance > 0 && distance < 500) { // Only draw if close enough
+                    const angle = Math.atan2(dy, dx) - player.angle;
+                    if (Math.abs(angle) < FOV / 2) { // Only if in FOV
+                        const wallDist = castRay(player.angle + angle);
+                        if (distance < wallDist) { // Only if not behind wall
+                            const screenX = canvas.width / 2 + (angle / FOV) * canvas.width;
+                            const size = 5; // Fixed size for bullets
+                            const screenY = canvas.height / 2 - size / 2;
+                            ctx.fillStyle = 'yellow';
+                            ctx.fillRect(screenX - size / 2, screenY, size, size);
+                        }
+                    }
+                }
+            }
+        });
+
+        // Draw crosshair
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2 - 10, canvas.height / 2);
+        ctx.lineTo(canvas.width / 2 + 10, canvas.height / 2);
+        ctx.moveTo(canvas.width / 2, canvas.height / 2 - 10);
+        ctx.lineTo(canvas.width / 2, canvas.height / 2 + 10);
+        ctx.stroke();
+
+        // Draw HUD
+        ctx.fillStyle = 'white';
+        ctx.font = '20px Arial';
+        ctx.fillText(`Bots left: ${bots.length}`, 10, 30);
+        ctx.fillText(`Pew Pew: ${weapons[currentWeaponIndex].name}`, 10, 60);
+        ctx.fillText(`Ammo: ${weapons[currentWeaponIndex].ammo}/${weapons[currentWeaponIndex].maxAmmo}`, 10, 90);
+        ctx.fillText(`Score: ${score}`, 10, 120);
+        ctx.fillText(`Elimination Streak: ${killStreak}`, 10, 150);
+
+        // Health bar
+        ctx.fillStyle = 'red';
+        ctx.fillRect(10, 170, 200, 20);
+        ctx.fillStyle = 'green';
+        ctx.fillRect(10, 170, (player.health / 200) * 200, 20);
+        ctx.strokeStyle = 'white';
+        ctx.strokeRect(10, 170, 200, 20);
+
+        // Draw weapon in hand (Call of Duty style with hands)
+        const weapon = weapons[currentWeaponIndex];
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height - 100);
+        ctx.fillStyle = 'white';
+        ctx.font = '24px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(weapon.name, 0, -20);
+
+        // Draw hands and arms
+        ctx.strokeStyle = '#f4a460'; // Skin color
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+
+        // Left arm and hand
+        ctx.beginPath();
+        ctx.moveTo(-60, 20);
+        ctx.lineTo(-40, 10);
+        ctx.lineTo(-30, 5);
+        ctx.stroke();
+
+        // Right arm and hand
+        ctx.beginPath();
+        ctx.moveTo(60, 20);
+        ctx.lineTo(40, 10);
+        ctx.lineTo(30, 5);
+        ctx.stroke();
+
+        // Draw weapon on top of hands
+        if (weapon.name === 'Slicer') {
+            ctx.strokeStyle = 'silver';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-30, 0);
+            ctx.lineTo(30, 0);
+            ctx.stroke();
+        } else if (weapon.name === 'Pew-Stol') {
+            ctx.fillStyle = 'black';
+            ctx.fillRect(-20, -10, 40, 20);
+            ctx.fillStyle = 'gray';
+            ctx.fillRect(20, -5, 15, 10);
+            // Barrel
+            ctx.fillStyle = 'black';
+            ctx.fillRect(35, -3, 10, 6);
+        } else if (weapon.name === 'Spread-Pew') {
+            ctx.fillStyle = 'brown';
+            ctx.fillRect(-25, -15, 50, 30);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(25, -10, 20, 20);
+            // Stock
+            ctx.fillStyle = 'brown';
+            ctx.fillRect(-45, -5, 20, 10);
+        } else if (weapon.name === 'Ulti-Pew') {
+            ctx.fillStyle = 'darkgray';
+            ctx.fillRect(-30, -10, 60, 20);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(30, -5, 25, 10);
+            // Magazine
+            ctx.fillStyle = 'black';
+            ctx.fillRect(-10, 10, 8, 15);
+        } else if (weapon.name === 'Long-Pew') {
+            ctx.fillStyle = 'green';
+            ctx.fillRect(-35, -8, 70, 16);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(35, -4, 30, 8);
+            // Scope
+            ctx.fillStyle = 'black';
+            ctx.fillRect(-5, -15, 10, 8);
+        } else if (weapon.name === 'Mazzive-Pew') {
+            ctx.fillStyle = 'red';
+            ctx.fillRect(-25, -12, 50, 24);
+            ctx.fillStyle = 'orange';
+            ctx.fillRect(25, -6, 20, 12);
+            // Launcher tube
+            ctx.fillStyle = 'gray';
+            ctx.fillRect(45, -4, 15, 8);
+        }
+        ctx.restore();
+
+        // Game over condition
+        if (player.health <= 0 && !gameOver) {
+            gameOver = true;
+            endTime = Date.now();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.font = '40px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Game Over!', canvas.width / 2, canvas.height / 2);
+            ctx.font = '20px Arial';
+            ctx.fillText('Click to restart', canvas.width / 2, canvas.height / 2 + 50);
+        }
+
+        // Win condition
+        if (bots.length === 0 && !gameWon) {
+            gameWon = true;
+            endTime = Date.now();
+            if (!soundPlayed) {
+                playWinSound();
+                soundPlayed = true;
+            }
+            // Show victory screen
+            const victoryScreen = document.querySelector('.victory-screen');
+            victoryScreen.style.display = 'block';
+            // Populate stats
+            const gameTime = Math.floor((endTime - gameStartTime) / 1000);
+            const accuracy = shotsFired > 0 ? Math.round((hits / shotsFired) * 100) : 0;
+            document.getElementById('enemies-eliminated').textContent = BOT_COUNT;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            document.getElementById('time-elapsed').textContent = gameTime + 's';
+            document.getElementById('headshots').textContent = headshots;
+            document.getElementById('damage-dealt').textContent = damageDealt;
+            document.getElementById('score').textContent = score;
+        }
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+
+    // Main menu button handlers
+    document.getElementById('play-button').addEventListener('click', () => {
+        document.querySelector('.main-menu').style.display = 'none';
+        document.getElementById('gameCanvas').style.display = 'block';
+    });
+
+    document.getElementById('main-menu').addEventListener('click', () => {
+        document.querySelector('.victory-screen').style.display = 'none';
+        document.querySelector('.main-menu').style.display = 'block';
+        document.getElementById('gameCanvas').style.display = 'none';
+    });
+</script>
+</body>
+</html>
+
+
+<!-- Save this as index.html and open in VS Code Live Server -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
